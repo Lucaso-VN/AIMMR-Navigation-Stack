@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<robot name="ammr_main" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:property name="frame_ground_offset" value="0.115"/>
+
+
+<!-- DEPTH CAMERA-->
+    <link name="Depth_Camera_Link">
+        <inertial>
+            <origin xyz="-0.0246055548591465 -0.00216112757630004 0.00130733744912853" rpy="0 0 0" />
+            <mass value="0.130220768275134" />
+            <inertia
+                ixx="0.000338389282224253"
+                ixy="5.02320565349973E-07"
+                ixz="3.5074407953116E-10"
+                iyy="2.15010143394374E-05"
+                iyz="5.61027883659055E-09"
+                izz="0.000328398024437841" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="file://$(find ammr)/meshes/Depth_Camera_Link.STL" />
+            </geometry>
+            <material name="">
+                <color rgba="0.109803921568627 0.109803921568627 0.109803921568627 1" />
+            </material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="file://$(find ammr)/meshes/Depth_Camera_Link.STL" />
+            </geometry>
+        </collision>
+    </link>
+    <joint name="Depth_Camera_Joint" type="fixed">
+    <origin
+        xyz="0.469 0.002539 ${frame_ground_offset + 0.3676}"
+        rpy="0 0 0" />
+    <parent
+        link="base_link" />
+    <child
+        link="Depth_Camera_Link" />
+    <axis
+        xyz="0 0 0" />
+    </joint>
+
+<!-- Depth Camera Optical-->
+    <link name="Depth_Camera_Link_Optical">
+    </link>
+
+    <joint name="Depth_camera_Optical_Joint" type="fixed">
+        <!-- rotate X by -90, Z by -90 to match ROS optical frame-->
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
+        <parent link="Depth_Camera_Link" />
+        <child link="Depth_Camera_Link_Optical" />
+    </joint>
+
+<!-- Gazebo depth+RGB sensor plugin with registration-->
+    <gazebo reference="Depth_Camera_Link">
+        <material>Gazebo/Red</material>
+        <sensor name="camera" type="depth">
+            <pose> 0 0 0 0 0 0 </pose>
+            <visualize>true</visualize>
+            <update_rate>30</update_rate>
+            <camera>
+                <horizontal>1.089</horizontal>
+                <image>
+                    <format>B8G8R8</format>
+                    <width>640</width>
+                    <height>480</height>
+                </image>
+                <clip>
+                    <near>0.05</near>
+                    <far>5.0</far>
+                </clip>
+            </camera>
+            <noise>
+                <type>gaussian</type>
+                <mean>0.0</mean>
+                <stddev>0.01</stddev>
+            </noise>
+            <plugin name="camera_controller" filename="libgazebo_ros_camera.so">
+                <ros>
+                    <namespace>/</namespace>
+                    <remapping>image:=image_raw</remapping>
+                    <remapping>depth/image:=depth/image_raw</remapping>
+                    <remapping>depth/camera_info:=depth/camera_info</remapping>
+                    <remapping>points:=points</remapping>
+                </ros>
+                <frame_name>Depth_Camera_Link_Optical</frame_name>
+                <min_depth>0.2</min_depth>
+                <max_depth>5.0</max_depth>
+            </plugin>
+        </sensor> 
+    </gazebo>
+
+</robot>
